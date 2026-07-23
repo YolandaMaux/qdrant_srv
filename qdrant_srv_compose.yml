@@ -1,0 +1,49 @@
+x-logging: &default_json_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  qdrant:
+    container_name: qdrant
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: localhost/qdrant_svr:latest
+    restart: unless-stopped
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"
+    expose:
+      - "6333"
+      - "6334"
+    tmpfs:
+      - /qdrant/storage:size=4G,mode=1777
+    env_file:
+      - path: ./config/qdrant.env
+        required: true
+      - path: ./config/qdrant.secrets.env
+        required: true
+    environment:
+      QDRANT__STORAGE__ON_DISK_PAYLOAD: "false"
+      QDRANT__STORAGE__WAL__WAL_CAPACITY_MB: "32"
+    deploy:
+      resources:
+        limits:
+          memory: 20G
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/bin/bash -c 'exec 3<>/dev/tcp/localhost/6333 && echo -e \"GET /readyz HTTP/1.0\r\n\r\n\" >&3 && cat <&3 | grep -q 200'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - qdrant-network
+    logging: *default_json_logging
+
+networks:
+  qdrant-network:
+    name: qdrant-network
+    driver: bridge

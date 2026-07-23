@@ -1,0 +1,8 @@
+FROM docker.io/qdrant/qdrant:latest
+
+# Storage is tmpfs-mounted by Compose. Snapshots are container-local and are
+# therefore also ephemeral unless the deployment is changed to mount them.
+RUN mkdir -p /qdrant/storage /qdrant/snapshots \
+    && chmod 0777 /qdrant/storage /qdrant/snapshots
+
+EXPOSE 6333 6334
