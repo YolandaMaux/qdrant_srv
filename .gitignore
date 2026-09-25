@@ -1,3 +1,4 @@
 qdrant_srv.secrets.env
 .env
 *.log
+*.secrets.env
